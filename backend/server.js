@@ -16,19 +16,25 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import alertRoutes from "./routes/alertRoutes.js";
 import consultationRoutes from "./routes/consultationRoutes.js";
 
+import connectDB from "./config/db.js";
 dotenv.config();
+
+// The datastore uses MongoDB when MONGO_URI is set, otherwise backend/data/db.json.
+// Wait for the connection before reading data so startup cannot mix both stores.
+if (process.env.MONGO_URI) {
+  try {
+    await connectDB();
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+} else {
+  console.log("MONGO_URI not set — running in file-store mode");
+}
 
 ensureUserFarmerIds().catch((error) => {
   console.error("Unable to normalize farmer IDs:", error?.message || error);
 });
-
-// connect to MongoDB when MONGO_URI is provided
-import connectDB from "./config/db.js";
-if (process.env.MONGO_URI) {
-  connectDB();
-} else {
-  console.log("MONGO_URI not set — running in file-store mode");
-}
 
 const app = express();
 

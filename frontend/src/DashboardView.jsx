@@ -471,7 +471,7 @@ function DashboardView({ app = {}, darkMode, setDarkMode }) {
     if (activeTab === 'staff') loadUsers();
   }, [activeTab]);
 
-  const isAdmin = true; // Allow all logged-in users (including Farmers and Staff) to access administrative actions
+  const isAdmin = String(currentUser?.role || '').toLowerCase() === 'admin';
 
   const [flash, setFlash] = useState("");
   const [herdTab, setHerdTab] = useState("list");
@@ -2307,7 +2307,7 @@ function DashboardView({ app = {}, darkMode, setDarkMode }) {
     ...(String(currentUser?.role || '').toLowerCase() === 'doctor' || isAdmin
       ? [{ id: 'doctor', label: 'Doctor', icon: Syringe }]
       : []),
-    { id: 'staff', label: 'Staff', icon: UserPlus },
+    ...(isAdmin ? [{ id: 'staff', label: 'Staff', icon: UserPlus }] : []),
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 

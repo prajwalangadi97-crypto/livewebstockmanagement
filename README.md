@@ -46,9 +46,11 @@ frontend/
 npm install
 ```
 
-2. Make sure MongoDB is running locally.
+2. Copy `.env.example` to `.env` in the project root. MongoDB is optional: if
+   `MONGO_URI` is not set, the app uses `backend/data/db.json`.
 
-3. Check the backend environment file at `backend/.env`:
+3. To use MongoDB, make sure it is running locally and set `MONGO_URI` in the
+   root `.env` file:
 
 ```env
 MONGO_URI=mongodb://127.0.0.1:27017/miniproject
@@ -130,7 +132,7 @@ Add screenshots here after capturing the dashboard in your browser:
 ## Troubleshooting
 
 - If the frontend shows a blank page or 404, make sure you are starting the app from the project root with `npm run dev`.
-- If the backend does not start, confirm that MongoDB is running locally and that `backend/.env` contains a valid `MONGO_URI`.
+- If the backend does not start with `MONGO_URI` configured, confirm MongoDB is running and the root `.env` contains a valid connection string. Remove `MONGO_URI` to use the local file datastore.
 - If a feeder or animal does not appear after saving, refresh the dashboard or check the browser console for API errors.
 
 ## Deployment

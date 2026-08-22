@@ -29,7 +29,9 @@ export const authMiddleware = async (req, res, next) => {
 };
 
 export const adminOnly = (req, res, next) => {
-  // Allow all authenticated users (Admin, Farmer, Staff, Doctor)
+  if (String(req.user?.role || "").toLowerCase() !== "admin") {
+    return res.status(403).json({ message: "Administrator access is required" });
+  }
   return next();
 };
 

@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,6 +21,23 @@ const defaultDb = {
   notifications: [],
 };
 
+// Keep the existing store API for both storage modes.  When MONGO_URI is set
+// server.js establishes the connection before this module is used; otherwise
+// the same operations use the local JSON file.
+const usingMongo = () => Boolean(process.env.MONGO_URI && mongoose.connection.readyState === 1);
+
+const mongoDatabase = () => {
+  if (!usingMongo()) {
+    throw new Error("MongoDB datastore requested before the database connection is ready");
+  }
+  return mongoose.connection.db;
+};
+
+const mongoRecord = (record) => ({
+  ...record,
+  _id: record?._id == null ? record?._id : String(record._id),
+});
+
 const normalizeDb = (data) => ({
   ...defaultDb,
   ...data,
@@ -35,6 +53,7 @@ const normalizeDb = (data) => ({
 });
 
 const ensureDb = async () => {
+  if (usingMongo()) return;
   try {
     await fs.access(dbFile);
   } catch {
@@ -44,12 +63,38 @@ const ensureDb = async () => {
 };
 
 const readDb = async () => {
+  if (usingMongo()) {
+    const database = mongoDatabase();
+    const entries = await Promise.all(
+      Object.keys(defaultDb).map(async (collectionName) => [
+        collectionName,
+        (await database.collection(collectionName).find({}).toArray()).map(mongoRecord),
+      ])
+    );
+    return normalizeDb(Object.fromEntries(entries));
+  }
+
   await ensureDb();
   const data = await fs.readFile(dbFile, "utf8");
   return normalizeDb(JSON.parse(data || JSON.stringify(defaultDb)));
 };
 
 const writeDb = async (data) => {
+  if (usingMongo()) {
+    const database = mongoDatabase();
+    const normalized = normalizeDb(data);
+    await Promise.all(
+      Object.entries(normalized).map(async ([collectionName, records]) => {
+        const collection = database.collection(collectionName);
+        await collection.deleteMany({});
+        if (records.length) {
+          await collection.insertMany(records);
+        }
+      })
+    );
+    return;
+  }
+
   await fs.writeFile(dbFile, JSON.stringify(data, null, 2), "utf8");
 };
 
